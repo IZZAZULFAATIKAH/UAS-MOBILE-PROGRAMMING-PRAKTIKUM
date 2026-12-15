@@ -31,10 +31,9 @@ class CoffeeResult {
 /// 3) jika belum ada cache, pakai data bawaan assets/data/coffees.json.
 /// Halaman tidak perlu tahu dari mana data berasal.
 class CoffeeRepository {
-  /// GANTI dengan URL file coffees.json milik Anda
-  /// (mis. raw GitHub repo, GitHub Pages, atau backend sendiri).
+  /// URL file api/coffees.json dari repositori UAS di GitHub.
   static const apiUrl =
-      'https://raw.githubusercontent.com/IZZAZULFAATIKAH/UTS-MOBILEPROGRAMMING-PRAKTIKUM/main/coffees.json';
+      'https://raw.githubusercontent.com/IZZAZULFAATIKAH/UAS-MOBILE-PROGRAMMING-PRAKTIKUM/main/api/coffees.json';
 
   static const _cacheKey = 'coffee_cache';
   static const _timeKey = 'coffee_cache_time';
