@@ -31,10 +31,10 @@ class CoffeeResult {
 /// 3) jika belum ada cache, pakai data bawaan assets/data/coffees.json.
 /// Halaman tidak perlu tahu dari mana data berasal.
 class CoffeeRepository {
-  /// URL file api/coffees.json dari repositori UAS di GitHub.
   static const apiUrl =
-      'https://raw.githubusercontent.com/IZZAZULFAATIKAH/UAS-MOBILE-PROGRAMMING-PRAKTIKUM/main/api/coffees.json';
+      'https://raw.githubusercontent.com/IZZAZULFAATIKAH/UAS-MOBILE-PROGRAMMING-PRAKTIKUM/refs/heads/main/assets/data/coffees.json';
 
+  static const _localPath = 'assets/data/coffees.json';
   static const _cacheKey = 'coffee_cache';
   static const _timeKey = 'coffee_cache_time';
 
@@ -48,7 +48,7 @@ class CoffeeRepository {
           .timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
         final body = utf8.decode(res.bodyBytes);
-        final list = _parse(body); // lempar error jika format salah
+        final list = await _parseWithImages(body); // lempar error jika format salah
         final now = DateTime.now();
         await prefs.setString(_cacheKey, body);
         await prefs.setString(_timeKey, now.toIso8601String());
@@ -63,19 +63,41 @@ class CoffeeRepository {
     if (cached != null) {
       try {
         final t = DateTime.tryParse(prefs.getString(_timeKey) ?? '');
-        return CoffeeResult(_parse(cached), DataSource.cache, t);
+        return CoffeeResult(
+            await _parseWithImages(cached), DataSource.cache, t);
       } catch (_) {}
     }
 
     // 3) Data bawaan
-    final raw = await rootBundle.loadString('assets/data/coffees.json');
+    final raw = await rootBundle.loadString(_localPath);
     return CoffeeResult(_parse(raw), DataSource.local);
   }
 
   /// Menerima array langsung, atau objek {"data": [...]}.
   List<Coffee> _parse(String body) {
     final decoded = json.decode(body);
-    final list = decoded is Map ? decoded['data'] as List<dynamic> : decoded as List<dynamic>;
+    final list = decoded is Map
+        ? decoded['data'] as List<dynamic>
+        : decoded as List<dynamic>;
     return list.map((e) => Coffee.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// Sama seperti _parse, tetapi jika data dari server belum punya field
+  /// `image`, foto diambil dari data bawaan (assets) berdasarkan id kopi.
+  Future<List<Coffee>> _parseWithImages(String body) async {
+    final decoded = json.decode(body);
+    final list = (decoded is Map ? decoded['data'] : decoded) as List<dynamic>;
+
+    final rawLocal = await rootBundle.loadString(_localPath);
+    final localImages = <int, String?>{
+      for (final e in json.decode(rawLocal) as List<dynamic>)
+        (e['id'] as num).toInt(): e['image'] as String?,
+    };
+
+    return list.map((e) {
+      final m = Map<String, dynamic>.from(e as Map);
+      m['image'] ??= localImages[(m['id'] as num).toInt()];
+      return Coffee.fromJson(m);
+    }).toList();
   }
 }
